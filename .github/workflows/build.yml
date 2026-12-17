@@ -1,0 +1,47 @@
+name: build-php
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # php.net release window: 17 Dec 2026 14:00-14:30 UTC; no-op when up to date
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild even if the tag already exists (rehearsal)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: build-php
+  cancel-in-progress: false
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.r.outputs.matrix }}
+      any: ${{ steps.r.outputs.any }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: r
+        env:
+          FORCE: ${{ inputs.force && '1' || '0' }}
+        run: |
+          m=$(./resolve.sh)
+          echo "matrix=$m" >> "$GITHUB_OUTPUT"
+          echo "any=$([ "$m" != "[]" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+  build:
+    needs: resolve
+    if: needs.resolve.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: ./build.sh "${{ matrix.series }}" "${{ matrix.distro }}" "${{ matrix.variant }}" "${{ matrix.version }}" "${{ matrix.sha256 }}" --push

@@ -1,0 +1,7 @@
+[
+  {"series": "8.3", "distro": "trixie", "variant": "fpm"},
+  {"series": "8.3", "distro": "trixie", "variant": "apache"},
+  {"series": "8.3", "distro": "alpine3.25", "variant": "cli"},
+  {"series": "8.5", "distro": "trixie", "variant": "fpm"},
+  {"series": "8.5", "distro": "trixie", "variant": "apache"}
+]
